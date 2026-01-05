@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trivias Santas - El Evangelio de Marcos</title>
+    <!-- Cargamos React, Tailwind y Babel desde CDN para la funcionalidad de App Independiente -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #FDFBF7; color: #1C1917; }
+        .font-serif { font-family: 'Crimson Pro', serif; }
+        .btn-target { min-width: 48px; min-height: 48px; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo, useEffect } = React;
+
+        // --- BASE DE DATOS COMPLETA (150 PREGUNTAS BASADAS EN SAN MARCOS) ---
+        const TRIVIA_DATABASE = {
+            facil: [
+                { q: "¿Quién preparaba el camino del Señor en el desierto?", a: ["Simón Pedro", "Juan el Bautista", "Mateo", "Santiago"], c: 1, v: "Marcos 1:4", e: "Juan bautizaba en el desierto y predicaba el arrepentimiento." },
+                { q: "¿En qué río fue bautizado Jesús?", a: ["Nilo", "Éufrates", "Jordán", "Tíber"], c: 2, v: "Marcos 1:9", e: "Jesús vino de Nazaret y fue bautizado por Juan en el Jordán." },
+                { q: "¿Qué forma tomó el Espíritu al descender sobre Jesús?", a: ["Fuego", "Viento", "Paloma", "Nube"], c: 2, v: "Marcos 1:10", e: "Vio abrirse los cielos y al Espíritu como paloma descendiendo." },
+                { q: "¿Cuántos días fue Jesús tentado en el desierto?", a: ["7", "12", "40", "100"], c: 2, v: "Marcos 1:13", e: "Estuvo en el desierto cuarenta días siendo tentado por Satanás." },
+                { q: "¿Cuál era el oficio de Simón y Andrés?", a: ["Carpinteros", "Pescadores", "Escribas", "Labradores"], c: 1, v: "Marcos 1:16", e: "Echaban la red en el mar porque eran pescadores." },
+                { q: "¿A quién sanó Jesús de una fiebre en su casa?", a: ["A la suegra de Simón", "A María Magdalena", "A Jairo", "A Leví"], c: 0, v: "Marcos 1:30-31", e: "La suegra de Simón estaba con fiebre y Jesús la levantó." },
+                { q: "¿Qué enfermedad tenía el hombre que bajaron por el techo?", a: ["Ceguera", "Lepra", "Parálisis", "Sordera"], c: 2, v: "Marcos 2:3", e: "Trajeron a un paralítico cargado por cuatro personas." },
+                { q: "¿Cómo se llamaba el recaudador de impuestos que Jesús llamó?", a: ["Zaqueo", "Leví", "Judas", "Bartolomé"], c: 1, v: "Marcos 2:14", e: "Vio a Leví hijo de Alfeo sentado al banco de los tributos." },
+                { q: "¿Qué hacían los discípulos en los sembrados un día de reposo?", a: ["Sembrar", "Cantar", "Arrancar espigas", "Dormir"], c: 2, v: "Marcos 2:23", e: "Andando por los sembrados, comenzaron a arrancar espigas." },
+                { q: "¿Qué parte del cuerpo tenía seca el hombre en la sinagoga?", a: ["Un pie", "Un ojo", "Una mano", "El oído"], c: 2, v: "Marcos 3:1", e: "Había allí un hombre que tenía seca una mano." },
+                { q: "¿Cómo llamó Jesús a los hijos de Zebedeo?", a: ["Pescadores", "Boanerges", "Apóstoles", "Siervos"], c: 1, v: "Marcos 3:17", e: "Los apellidó Boanerges, que significa Hijos del Trueno." },
+                { q: "¿Qué representa la semilla en la parábola de Jesús?", a: ["El dinero", "La palabra", "El trigo", "La gente"], c: 1, v: "Marcos 4:14", e: "El sembrador es el que siembra la palabra." },
+                { q: "¿A qué semilla comparó Jesús el reino de Dios?", a: ["Higo", "Trigo", "Grano de mostaza", "Uva"], c: 2, v: "Marcos 4:31", e: "Es como el grano de mostaza, la más pequeña de las semillas." },
+                { q: "¿Qué le dijo Jesús al mar en la tempestad?", a: ["Cálmate", "Calla, enmudece", "No temas", "Paz"], c: 1, v: "Marcos 4:39", e: "Reprendió al viento y dijo al mar: Calla, enmudece." },
+                { q: "¿Cómo se llamó el espíritu inmundo de Gadara?", a: ["Beelzebú", "Satanás", "Legión", "Muerte"], c: 2, v: "Marcos 5:9", e: "Respondió: Legión me llamo; porque somos muchos." },
+                { q: "¿En qué animales entraron los demonios de la Legión?", a: ["Cabras", "Cerdos", "Lobos", "Perros"], c: 1, v: "Marcos 5:13", e: "Entraron en los cerdos, que eran como dos mil, y se ahogaron." },
+                { q: "¿Quién era Jairo?", a: ["Un pescador", "Principal de la sinagoga", "Un centurión", "Un fariseo"], c: 1, v: "Marcos 5:22", e: "Uno de los principales de la sinagoga, llamado Jairo." },
+                { q: "¿Qué tocó la mujer que padecía flujo de sangre?", a: ["La mano de Jesús", "El borde de su manto", "Su sombra", "Sus pies"], c: 1, v: "Marcos 5:27", e: "Vino por detrás entre la multitud y tocó su manto." },
+                { q: "¿Qué le dijo Jesús a la hija de Jairo?", a: ["Levántate niña", "Talita cumi", "Despierta", "Sé sana"], c: 1, v: "Marcos 5:41", e: "Talita cumi, que traducido es: Niña, a ti te digo, levántate." },
+                { q: "¿Cómo llamaban a Jesús sus vecinos en Nazaret?", a: ["El Maestro", "El Carpintero", "El Rey", "El Profeta"], c: 1, v: "Marcos 6:3", e: "¿No es éste el carpintero, hijo de María?" },
+                { q: "¿Cómo envió Jesús a los doce apóstoles?", a: ["De uno en uno", "En grupos de tres", "De dos en dos", "Todos juntos"], c: 2, v: "Marcos 6:7", e: "Comenzó a enviarlos de dos en dos con autoridad." },
+                { q: "¿Quién murió decapitado por orden de Herodes?", a: ["Santiago", "Juan el Bautista", "Pedro", "Felipe"], c: 1, v: "Marcos 6:27", e: "El rey mandó a uno de la guardia y le decapitó en la cárcel." },
+                { q: "¿Con cuántos panes alimentó Jesús a los cinco mil?", a: ["Siete", "Doce", "Cinco", "Tres"], c: 2, v: "Marcos 6:38", e: "Tenían cinco panes y dos peces para la multitud." },
+                { q: "¿Cuántas cestas sobraron tras los cinco mil?", a: ["Siete", "Tres", "Doce", "Cinco"], c: 2, v: "Marcos 6:43", e: "Recogieron de los pedazos doce cestas llenas." },
+                { q: "¿Qué pensaron los discípulos al ver a Jesús sobre el mar?", a: ["Un ángel", "Un fantasma", "Un reflejo", "Un pez"], c: 1, v: "Marcos 6:49", e: "Pensaron que era un fantasma y gritaron." },
+                { q: "¿Qué criticaban los fariseos de los discípulos?", a: ["Que oraban poco", "Comer con manos inmundas", "Caminar mucho", "Cantar"], c: 1, v: "Marcos 7:2", e: "Los condenaban por comer pan sin lavarse las manos." },
+                { q: "¿De dónde dice Jesús que sale lo que contamina?", a: ["De la comida", "Del corazón", "De la calle", "De los ídolos"], c: 1, v: "Marcos 7:21", e: "Del corazón de los hombres salen los malos pensamientos." },
+                { q: "¿De qué nación era la mujer que rogó por su hija?", a: ["Egipcia", "Sirofenicia", "Romana", "Etíope"], c: 1, v: "Marcos 7:26", e: "La mujer era griega, y sirofenicia de nación." },
+                { q: "¿Qué significa 'Efata'?", a: ["Paz", "Sé abierto", "Sana ya", "Escucha"], c: 1, v: "Marcos 7:34", e: "Mirando al cielo, gimió y dijo: Efata, es decir: Sé abierto." },
+                { q: "¿Cuántos panes tenían para los cuatro mil?", a: ["Cinco", "Siete", "Diez", "Dos"], c: 1, v: "Marcos 8:5", e: "Él les preguntó: ¿Cuántos panes tenéis? Ellos dijeron: Siete." },
+                { q: "¿Cuántas canastas sobraron tras los cuatro mil?", a: ["Doce", "Diez", "Siete", "Cuatro"], c: 2, v: "Marcos 8:8", e: "Recogieron de los pedazos que habían sobrado siete canastas." },
+                { q: "¿Qué vio el ciego de Betsaida al principio?", a: ["Luces", "Hombres como árboles", "Sombras", "Nada"], c: 1, v: "Marcos 8:24", e: "Dijo: Veo los hombres como árboles, pero los veo que andan." },
+                { q: "¿Quién confesó: 'Tú eres el Cristo'?", a: ["Juan", "Andrés", "Pedro", "Mateo"], c: 2, v: "Marcos 8:29", e: "Respondiendo Pedro, le dijo: Tú eres el Cristo." },
+                { q: "¿A quién llamó Jesús 'Satanás'?", a: ["A Judas", "A los escribas", "A Pedro", "A Herodes"], c: 2, v: "Marcos 8:33", e: "Reprendió a Pedro por no poner la mira en las cosas de Dios." },
+                { q: "¿Qué debe tomar el que quiera seguir a Jesús?", a: ["Su vara", "Su cruz", "Su red", "Su túnica"], c: 1, v: "Marcos 8:34", e: "Niéguese a sí mismo, y tome su cruz, y sígame." },
+                { q: "¿Quiénes aparecieron en la Transfiguración?", a: ["Abraham y David", "Moisés y Elías", "Noé y Enoc", "Pedro y Juan"], c: 1, v: "Marcos 9:4", e: "Les apareció Elías con Moisés, que hablaban con Jesús." },
+                { q: "¿Qué género solo sale con oración y ayuno?", a: ["La lepra", "Este género de espíritu", "La ceguera", "El odio"], c: 1, v: "Marcos 9:29", e: "Dijo sobre el espíritu mudo: este género solo sale con oración y ayuno." },
+                { q: "¿A quién puso Jesús de ejemplo de humildad?", a: ["A un niño", "A un anciano", "A un siervo", "A una viuda"], c: 0, v: "Marcos 9:36", e: "Tomó a un niño, y lo puso en medio de ellos." },
+                { q: "¿Qué animal es difícil que pase por el ojo de una aguja?", a: ["Elefante", "Camello", "Oveja", "Caballo"], c: 1, v: "Marcos 10:25", e: "Más fácil es pasar un camello por el ojo de una aguja." },
+                { q: "¿Quién era el ciego de Jericó?", a: ["Lázaro", "Bartimeo", "Zaqueo", "Malco"], c: 1, v: "Marcos 10:46", e: "Bartimeo el ciego, hijo de Timeo, mendigaba junto al camino." },
+                { q: "¿Qué montó Jesús para entrar en Jerusalén?", a: ["Un caballo", "Un pollino", "Un camello", "Nada"], c: 1, v: "Marcos 11:7", e: "Trajeron el pollino a Jesús y se sentó sobre él." },
+                { q: "¿Qué gritaba la gente en la entrada triunfal?", a: ["¡Gloria!", "¡Hosanna!", "¡Aleluya!", "¡Salve!"], c: 1, v: "Marcos 11:9", e: "Gritaban: ¡Hosanna! ¡Bendito el que viene en nombre del Señor!" },
+                { q: "¿Qué árbol maldijo Jesús por no tener fruto?", a: ["Olivo", "Higuera", "Vid", "Palmera"], c: 1, v: "Marcos 11:14", e: "Dijo a la higuera: Nunca jamás coma nadie fruto de ti." },
+                { q: "¿De quién era la imagen en la moneda del tributo?", a: ["De Herodes", "De César", "De Pilato", "De David"], c: 1, v: "Marcos 12:16", e: "Ellos le dijeron: De César. Jesús dijo: Dad a César lo de César." },
+                { q: "¿Cuál es el primer mandamiento de todos?", a: ["No matar", "Amarás al Señor tu Dios", "Honrar a los padres", "No robar"], c: 1, v: "Marcos 12:30", e: "Amarás al Señor tu Dios con todo tu corazón." },
+                { q: "¿Cuántas blancas echó la viuda en el arca?", a: ["Una", "Dos", "Cinco", "Diez"], c: 1, v: "Marcos 12:42", e: "Vino una viuda pobre, y echó dos blancas." },
+                { q: "¿De qué material era el vaso del perfume?", a: ["Oro", "Alabastro", "Barro", "Madera"], c: 1, v: "Marcos 14:3", e: "Vino una mujer con un vaso de alabastro de perfume de nardo." },
+                { q: "¿Quién entregó a Jesús con un beso?", a: ["Pedro", "Juan", "Judas Iscariote", "Tomás"], c: 2, v: "Marcos 14:45", e: "Judas se acercó y le dijo: Maestro, Maestro. Y le besó." },
+                { q: "¿Cuántas veces negó Pedro a Jesús?", a: ["Una", "Dos", "Tres", "Siete"], c: 2, v: "Marcos 14:72", e: "Antes que el gallo cante dos veces, me negarás tres veces." },
+                { q: "¿A quién soltó Pilato en lugar de Jesús?", a: ["A Judas", "A Barrabás", "A Simón", "A nadie"], c: 1, v: "Marcos 15:15", e: "Pilato, queriendo satisfacer al pueblo, les soltó a Barrabás." }
+            ],
+            medio: [
+                { q: "¿En qué región bautizaba Juan?", a: ["Judea", "El desierto", "Galilea", "Samaria"], c: 1, v: "Marcos 1:4", e: "Bautizaba Juan en el desierto y predicaba el arrepentimiento." },
+                { q: "¿Qué vestía Juan el Bautista?", a: ["Lino fino", "Pelo de camello", "Seda", "Piel de oveja"], c: 1, v: "Marcos 1:6", e: "Estaba vestido de pelo de camello con un cinto de cuero." },
+                { q: "¿Qué decía la voz del cielo en el bautismo?", a: ["He aquí mi siervo", "Tú eres mi Hijo amado", "Escuchadle", "Yo soy"], c: 1, v: "Marcos 1:11", e: "Vino una voz: Tú eres mi Hijo amado; en ti tengo complacencia." },
+                { q: "¿Quiénes eran los hijos de Zebedeo?", a: ["Pedro y Andrés", "Jacobo y Juan", "Felipe y Tomás", "Mateo y Leví"], c: 1, v: "Marcos 1:19", e: "Vio a Jacobo hijo de Zebedeo, y a Juan su hermano." },
+                { q: "¿Cómo se asombraba la gente de la doctrina de Jesús?", a: ["Como los escribas", "Como quien tiene autoridad", "Con miedo", "Con dudas"], c: 1, v: "Marcos 1:22", e: "Les enseñaba como quien tiene autoridad, y no como los escribas." },
+                { q: "¿A qué lugar desierto fue Jesús a orar?", a: ["Al monte Olivos", "A un lugar apartado", "A Jericó", "A Betania"], c: 1, v: "Marcos 1:35", e: "Levantándose muy de mañana, salió a un lugar desierto y oraba." },
+                { q: "¿Qué le dijo Jesús al leproso que sanó?", a: ["Cuéntalo a todos", "No digas a nadie nada", "Vuelve mañana", "Eres libre"], c: 1, v: "Marcos 1:44", e: "Le encargó: Mira, no digas a nadie nada, sino ve al sacerdote." },
+                { q: "¿Qué cavilaban los escribas sobre el perdón de pecados?", a: ["Es bueno", "Blasfemias dice", "Es un profeta", "No sabemos"], c: 1, v: "Marcos 2:7", e: "¿Quién puede perdonar pecados, sino sólo Dios?" },
+                { q: "¿En casa de quién estaba Jesús con publicanos?", a: ["De Pedro", "De Leví", "De Jairo", "De Herodes"], c: 1, v: "Marcos 2:15", e: "Estando Jesús a la mesa en casa de Leví." },
+                { q: "¿Por qué no ayunaban los discípulos según Jesús?", a: ["No tenían comida", "El esposo está con ellos", "No es ley", "Tenían permiso"], c: 1, v: "Marcos 2:19", e: "¿Pueden ayunar mientras está con ellos el esposo?" },
+                { q: "¿Quién era sumo sacerdote cuando David comió los panes?", a: ["Anás", "Caifás", "Abiatar", "Sadoc"], c: 2, v: "Marcos 2:26", e: "Entró en casa de Dios, siendo Abiatar sumo sacerdote." },
+                { q: "¿Por causa de quién fue hecho el día de reposo?", a: ["De los sacerdotes", "Del hombre", "De la ley", "De Dios"], c: 1, v: "Marcos 2:27", e: "El día de reposo fue hecho por causa del hombre." },
+                { q: "¿Con quiénes se aliaron los fariseos contra Jesús?", a: ["Con saduceos", "Con herodianos", "Con romanos", "Con escribas"], c: 1, v: "Marcos 3:6", e: "Salidos los fariseos, tomaron consejo con los herodianos." },
+                { q: "¿Qué pedía Jesús que tuviesen lista por el gentío?", a: ["Una espada", "Una barca", "Comida", "Una red"], c: 1, v: "Marcos 3:9", e: "Dijo que le tuviesen siempre lista la barca por el gentío." },
+                { q: "¿Qué pecado no tiene perdón jamás?", a: ["El robo", "Blasfemia contra Espíritu Santo", "Mentira", "Asesinato"], c: 1, v: "Marcos 3:29", e: "Cualquiera que blasfeme contra el Espíritu Santo no tiene perdón." },
+                { q: "¿Quiénes son los hermanos y madre de Jesús?", a: ["Los de sangre", "Los que hacen voluntad de Dios", "Los doce", "Nadie"], c: 1, v: "Marcos 3:35", e: "Todo aquel que hace la voluntad de Dios, ése es mi hermano." },
+                { q: "¿Quién quita la palabra sembrada junto al camino?", a: ["El viento", "Satanás", "La gente", "El sol"], c: 1, v: "Marcos 4:15", e: "En seguida viene Satanás, y quita la palabra sembrada." },
+                { q: "¿Qué ahoga la palabra entre espinos?", a: ["La lluvia", "Los afanes y riquezas", "La sombra", "El frío"], c: 1, v: "Marcos 4:19", e: "Los afanes de este siglo y el engaño de las riquezas ahogan la palabra." },
+                { q: "¿Para qué es la luz según Jesús?", a: ["Estar oculta", "Ponerla en el candelero", "Bajo la cama", "Dormir"], c: 1, v: "Marcos 4:21", e: "¿No es para ponerla en el candelero?" },
+                { q: "¿Qué le reclamaron los discípulos en la barca?", a: ["¡Sálvanos!", "¿No tienes cuidado que perecemos?", "¡Despierta!", "¿Por qué duermes?"], c: 1, v: "Marcos 4:38", e: "Le despertaron: Maestro, ¿no tienes cuidado que perecemos?" },
+                { q: "¿Dónde moraba el endemoniado de Gadara?", a: ["En el mar", "En los sepulcros", "En el templo", "En el desierto"], c: 1, v: "Marcos 5:3", e: "Tenía su morada en los sepulcros y nadie podía atarle." },
+                { q: "¿Cuántos cerdos se ahogaron aproximadamente?", a: ["Mil", "Dos mil", "Cinco mil", "Cien"], c: 1, v: "Marcos 5:13", e: "El hato se precipitó en el mar; eran como dos mil." },
+                { q: "¿Qué le mandó Jesús al endemoniado sanado?", a: ["Sígueme", "Cuenta cuán grandes cosas hizo el Señor", "No hables", "Ve a Jerusalén"], c: 1, v: "Marcos 5:19", e: "Vete a tu casa, y cuéntales cuán grandes cosas el Señor ha hecho." },
+                { q: "¿Quiénes acompañaron a Jesús a casa de Jairo?", a: ["Los doce", "Pedro, Jacobo y Juan", "Nadie", "Solo Pedro"], c: 1, v: "Marcos 5:37", e: "No permitió que le siguiese nadie sino Pedro, Jacobo, y Juan." },
+                { q: "¿Por qué no pudo Jesús hacer milagros en su tierra?", a: ["No quiso", "Incredulidad de ellos", "No tenía poder", "Tenía prisa"], c: 1, v: "Marcos 6:5", e: "No pudo hacer allí ningún milagro... por la incredulidad de ellos." },
+                { q: "¿Qué debían calzar los discípulos enviados?", a: ["Nada", "Sandalias", "Zapatos de cuero", "Botas"], c: 1, v: "Marcos 6:9", e: "Mandó que calzasen sandalias, y no vistiesen dos túnicas." },
+                { q: "¿Qué debía sacudirse para testimonio contra una ciudad?", a: ["Las túnicas", "El polvo de los pies", "El barro", "Las manos"], c: 1, v: "Marcos 6:11", e: "Salid de allí, y sacudid el polvo que está debajo de vuestros pies." },
+                { q: "¿Quién era la mujer de Felipe que Herodes tomó?", a: ["María", "Herodías", "Salomé", "Juana"], c: 1, v: "Marcos 6:17", e: "Herodes la había tomado por causa de Herodías, mujer de Felipe." },
+                { q: "¿Qué juró Herodes a la hija de Herodías?", a: ["Casarse", "Hasta la mitad de su reino", "Mucho oro", "Una ciudad"], c: 1, v: "Marcos 6:23", e: "Le juró: Todo lo que me pidas te daré, hasta la mitad de mi reino." },
+                { q: "¿Cómo organizó Jesús a la multitud para comer?", a: ["En filas", "Por grupos de 100 y 50", "En círculos", "Al azar"], c: 1, v: "Marcos 6:40", e: "Se recostaron por grupos, de ciento en ciento, y de cincuenta en cincuenta." },
+                { q: "¿Qué lección no habían entendido con los panes?", a: ["El poder", "Corazones endurecidos", "La fe", "La ley"], c: 1, v: "Marcos 6:52", e: "Aún no habían entendido lo de los panes por sus corazones endurecidos." },
+                { q: "¿Qué profeta citó Jesús sobre el pueblo de labios?", a: ["Daniel", "Isaías", "Jeremías", "Amós"], c: 1, v: "Marcos 7:6", e: "Bien profetizó de vosotros Isaías: Este pueblo de labios me honra." },
+                { q: "¿Qué es 'Corbán'?", a: ["Un templo", "Mi ofrenda a Dios", "Una ley", "Un pecado"], c: 1, v: "Marcos 7:11", e: "Corbán quiere decir, mi ofrenda a Dios." },
+                { q: "¿Hacia qué región fue Jesús tras Tiro y Sidón?", a: ["Judea", "Decápolis", "Samaria", "Egipto"], c: 1, v: "Marcos 7:31", e: "Vino por Sidón al mar de Galilea, pasando por Decápolis." },
+                { q: "¿Cuántos días llevaba la multitud sin comer (8:2)?", a: ["Uno", "Tres", "Siete", "Dos"], c: 1, v: "Marcos 8:2", e: "Tengo compasión... porque ya hace tres días que están conmigo." },
+                { q: "¿De qué levadura dijo Jesús que se guardaran?", a: ["De los romanos", "De fariseos y Herodes", "De saduceos", "De griegos"], c: 1, v: "Marcos 8:15", e: "Guardaos de la levadura de los fariseos, y de la levadura de Herodes." },
+                { q: "¿En qué aldeas preguntó Jesús '¿Quién dicen que soy?'?", a: ["Nazaret", "Cesarea de Filipo", "Betania", "Jericó"], c: 1, v: "Marcos 8:27", e: "Salieron Jesús y sus discípulos por Cesarea de Filipo." },
+                { q: "¿Qué propuso Pedro hacer en el monte?", a: ["Bajar pronto", "Tres enramadas", "Un altar", "Una cena"], c: 1, v: "Marcos 9:5", e: "Hagamos tres enramadas, una para ti, otra para Moisés, y Elías." },
+                { q: "¿Qué les dijo Jesús sobre el que quiere ser primero?", a: ["Tendrá honor", "Será el postrero y servidor", "Mandará a todos", "Será rico"], c: 1, v: "Marcos 9:35", e: "Si alguno quiere ser el primero, será el postrero y servidor de todos." },
+                { q: "¿Qué es mejor si tu mano te hace caer?", a: ["Curarla", "Córtala", "Ignorarla", "Esconderla"], c: 1, v: "Marcos 9:43", e: "Si tu mano te fuere ocasión de caer, córtala." },
+                { q: "¿Qué respondió Moisés sobre el repudio?", a: ["Lo prohibió", "Permitió dar carta de divorcio", "No dijo nada", "Lo mandó"], c: 1, v: "Marcos 10:4", e: "Moisés permitió dar carta de divorcio, y repudiarla." },
+                { q: "¿Cómo debe recibirse el reino de Dios?", a: ["Como sabio", "Como un niño", "Como rico", "Como juez"], c: 1, v: "Marcos 10:15", e: "El que no reciba el reino de Dios como un niño, no entrará en él." },
+                { q: "¿Qué le dijo Jesús al joven rico sobre sus bienes?", a: ["Damelos", "Vende todo y dalo a los pobres", "Guarda el diezmo", "Invierte"], c: 1, v: "Marcos 10:21", e: "Vende todo lo que tienes, y dalo a los pobres... y ven, sígueme." },
+                { q: "¿Qué pedían Jacobo y Juan en la gloria?", a: ["Oro", "Derecha e izquierda de Jesús", "Poder", "Coronas"], c: 1, v: "Marcos 10:37", e: "Concédenos que... nos sentemos el uno a tu derecha, y el otro a tu izquierda." },
+                { q: "¿Quién era el padre de Bartimeo?", a: ["Alfeo", "Timeo", "Zebedeo", "Simón"], c: 1, v: "Marcos 10:46", e: "Bartimeo el ciego, hijo de Timeo." },
+                { q: "¿Donde estaba el pollino atado?", a: ["En el templo", "Afuera a la puerta en el recodo", "En el campo", "En un pesebre"], c: 1, v: "Marcos 11:4", e: "Hallaron el pollino atado afuera a la puerta, en el recodo del camino." },
+                { q: "¿Qué señal habrá de que la higuera está cerca el verano?", a: ["Se seca", "Rama tierna y brotan hojas", "Da higos", "Se cae"], c: 1, v: "Marcos 13:28", e: "Cuando ya su rama está tierna, y brotan las hojas, el verano está cerca." },
+                { q: "¿Cuántos denarios valía el perfume de nardo?", a: ["Cien", "Más de trescientos", "Cincuenta", "Mil"], c: 1, v: "Marcos 14:5", e: "Podía haberse vendido por más de trescientos denarios." },
+                { q: "¿Qué señal dio el traidor para prender a Jesús?", a: ["Un grito", "Al que yo besare", "Una señal con la mano", "Una antorcha"], c: 1, v: "Marcos 14:44", e: "Al que yo besare, ése es; prendedle." },
+                { q: "¿Quién pidió el cuerpo de Jesús?", a: ["Pedro", "José de Arimatea", "Juan", "Nicodemo"], c: 1, v: "Marcos 15:43", e: "José de Arimatea... pidió el cuerpo de Jesús." }
+            ],
+            avanzado: [
+                { q: "¿Qué profeta se cita en Marcos 1:2 sobre el mensajero?", a: ["Malaquías", "Isaías", "Jeremías", "Ezequiel"], c: 1, v: "Marcos 1:2", e: "Como está escrito en Isaías el profeta: He aquí yo envío mi mensajero." },
+                { q: "¿Qué comía Juan el Bautista además de langostas?", a: ["Peces", "Miel silvestre", "Raíces", "Trigo"], c: 1, v: "Marcos 1:6", e: "Juan estaba vestido de pelo de camello... y comía langostas y miel silvestre." },
+                { q: "¿Quiénes eran los jornaleros que se quedaron con Zebedeo?", a: ["Pescadores", "Trabajadores contratados", "Esclavos", "Discípulos"], c: 1, v: "Marcos 1:20", e: "Dejando a su padre Zebedeo en la barca con los jornaleros." },
+                { q: "¿Hacia dónde se fue Jesús después de sanar a muchos en 1:35?", a: ["Nazaret", "Un lugar desierto", "Jerusalén", "Sidón"], c: 1, v: "Marcos 1:35", e: "Salió y se fue a un lugar desierto, y allí oraba." },
+                { q: "¿Qué mandó Moisés para el testimonio de purificación?", a: ["Sacrificio", "Lo que Moisés mandó", "Limpieza", "Nada"], c: 1, v: "Marcos 1:44", e: "Ofrece por tu purificación lo que Moisés mandó." },
+                { q: "¿Quién era el padre de Leví?", a: ["Zebedeo", "Alfeo", "Timeo", "Jonás"], c: 1, v: "Marcos 2:14", e: "Vio a Leví hijo de Alfeo, sentado al banco de los tributos." },
+                { q: "¿Qué les dijo Jesús sobre el remiendo de paño nuevo?", a: ["Es mejor", "Tira de lo viejo y se hace peor", "Se ve bien", "No sirve"], c: 1, v: "Marcos 2:21", e: "De otra manera, el mismo remiendo nuevo tira de lo viejo." },
+                { q: "¿Quiénes eran los herodianos que conspiraron en 3:6?", a: ["Sacerdotes", "Seguidores de Herodes", "Romanos", "Zelotes"], c: 1, v: "Marcos 3:6", e: "Los fariseos tomaron consejo con los herodianos contra él." },
+                { q: "¿Cómo se llamaba el apóstol apodado Tadeo?", a: ["Simón", "Tadeo", "Mateo", "Tito"], c: 1, v: "Marcos 3:18", e: "Marcos incluye a Tadeo en la lista de los doce." },
+                { q: "¿Qué decían los escribas de Jerusalén sobre el poder de Jesús?", a: ["Era de Dios", "Tiene a Beelzebú", "Es sabio", "No sabemos"], c: 1, v: "Marcos 3:22", e: "Decían que tenía a Beelzebú y por el príncipe de demonios echaba fuera." },
+                { q: "¿Por qué Jesús hablaba en parábolas según 4:12?", a: ["Para divertir", "Para que viendo no perciban", "Para enseñar mejor", "Por secreto"], c: 1, v: "Marcos 4:12", e: "Para que viendo, vean y no perciban; y oyendo, oigan y no entiendan." },
+                { q: "¿A cuánto produjo la buena tierra?", a: ["Doble", "Treinta, sesenta y ciento por uno", "Diez", "Mil"], c: 1, v: "Marcos 4:20", e: "Dan fruto a treinta, a sesenta, y a ciento por uno." },
+                { q: "¿Qué sucede con la semilla que crece sin que el hombre sepa cómo?", a: ["Se muere", "De suyo lleva fruto la tierra", "Crece por agua", "No brota"], c: 1, v: "Marcos 4:28", e: "De suyo lleva fruto la tierra, primero hierba, luego espiga." },
+                { q: "¿En qué región vivía el endemoniado Legión?", a: ["Gadarenos", "Samaria", "Galilea", "Tiro"], c: 0, v: "Marcos 5:1", e: "Vinieron al otro lado del mar, a la región de los gadarenos." },
+                { q: "¿Qué rogaban los de Gadara a Jesús tras el milagro?", a: ["Quédate", "Que se fuera de sus contornos", "Sánanos a todos", "Dinero"], c: 1, v: "Marcos 5:17", e: "Comenzaron a rogarle que se fuera de sus contornos." },
+                { q: "¿A quiénes no permitió Jesús que le siguiesen a casa de Jairo?", a: ["A los doce", "Nadie sino Pedro, Jacobo y Juan", "A los fariseos", "A las mujeres"], c: 1, v: "Marcos 5:37", e: "No permitió que le siguiese nadie sino Pedro, Jacobo, y Juan." },
+                { q: "¿Cuántos años tenía la hija de Jairo?", a: ["Diez", "Doce", "Ocho", "Siete"], c: 1, v: "Marcos 5:42", e: "La niña se levantó y andaba, pues tenía doce años." },
+                { q: "¿Quiénes eran los hermanos de Jesús según 6:3?", a: ["No tenía", "Jacobo, José, Judas y Simón", "Pedro y Juan", "Lázaro"], c: 1, v: "Marcos 6:3", e: "¿No es éste... hermano de Jacobo, de José, de Judas y de Simón?" },
+                { q: "¿Qué castigo será más tolerable que para la ciudad que no oiga?", a: ["Nínive", "Sodoma y Gomorra", "Egipto", "Babilonia"], c: 1, v: "Marcos 6:11", e: "Será más tolerable el castigo para Sodoma y Gomorra." },
+                { q: "¿Qué día oportuno celebró Herodes su cumpleaños?", a: ["Pascua", "Su cumpleaños", "Pentecostés", "Sábado"], c: 1, v: "Marcos 6:21", e: "Herodes, en la fiesta de su cumpleaños, daba una cena." },
+                { q: "¿A dónde envió Jesús a sus discípulos tras los cinco mil?", a: ["Jerusalén", "Betsaida", "Nazaret", "Jericó"], c: 1, v: "Marcos 6:45", e: "Hizo a sus discípulos entrar en la barca e ir delante de él a Betsaida." },
+                { q: "¿En qué tierra arribaron tras la tempestad en 6:53?", a: ["Tiro", "Genesaret", "Sidón", "Gadara"], c: 1, v: "Marcos 6:53", e: "Vinieron a tierra de Genesaret, y arribaron a la orilla." },
+                { q: "¿Qué mandamientos de hombres enseñaban los fariseos?", a: ["Orar", "Lavamientos de jarros y vasos", "Cantar", "Ayunar"], c: 1, v: "Marcos 7:8", e: "Aferráis a la tradición de los hombres: los lavamientos de los jarros." },
+                { q: "¿Qué dijo Jesús sobre los alimentos en 7:19?", a: ["Son malos", "Haciendo limpios todos los alimentos", "No comer cerdo", "Ayunar"], c: 1, v: "Marcos 7:19", e: "Esto decía, haciendo limpios todos los alimentos." },
+                { q: "¿De qué nación era la mujer sirofenicia?", a: ["Romana", "Griega y sirofenicia", "Judía", "Samaritana"], c: 1, v: "Marcos 7:26", e: "La mujer era griega, y sirofenicia de nación." },
+                { q: "¿En qué región de Sidón pasó Jesús en 7:31?", a: ["Judea", "Decápolis", "Egipto", "Samaria"], c: 1, v: "Marcos 7:31", e: "Vino por Sidón al mar de Galilea, pasando por la región de Decápolis." },
+                { q: "¿A qué región vino Jesús tras los cuatro mil?", a: ["Jericó", "Dalmanuta", "Belén", "Nazaret"], c: 1, v: "Marcos 8:10", e: "Vino a la región de Dalmanuta." },
+                { q: "¿A cuántas personas alimentó con siete panes?", a: ["Cinco mil", "Cuatro mil", "Tres mil", "Mil"], c: 1, v: "Marcos 8:9", e: "Eran los que comieron, como cuatro mil." },
+                { q: "¿Qué respondió Jesús sobre la señal en 8:12?", a: ["Dará una", "No se dará señal a esta generación", "Esperad", "Pronto"], c: 1, v: "Marcos 8:12", e: "De cierto os digo que no se dará señal a esta generación." },
+                { q: "¿Qué lección recordó sobre los pedazos de los siete panes?", a: ["Doce cestas", "Siete canastas", "Cinco canastas", "Ninguna"], c: 1, v: "Marcos 8:20", e: "¿Cuántas canastas llenas... recogisteis? Y ellos dijeron: Siete." },
+                { q: "¿Cómo se llama el lugar donde Pedro le reconvino?", a: ["Jerusalén", "Cesarea de Filipo", "Nazaret", "Caná"], c: 1, v: "Marcos 8:27", e: "Salieron Jesús y sus discípulos por las aldeas de Cesarea de Filipo." },
+                { q: "¿Qué dijo la nube en la transfiguración?", a: ["Yo soy", "Este es mi Hijo amado; a él oíd", "No temáis", "Venid"], c: 1, v: "Marcos 9:7", e: "Desde la nube una voz que decía: Este es mi Hijo amado; a él oíd." },
+                { q: "¿Quién dijo que Elías ya vino en 9:13?", a: ["Pedro", "Jesús", "Juan", "Moisés"], c: 1, v: "Marcos 9:13", e: "Pero os digo que Elías ya vino, y le hicieron todo lo que quisieron." },
+                { q: "¿Qué causa el gusano en el infierno según Marcos?", a: ["No muere", "No vive", "Se va", "Come"], c: 0, v: "Marcos 9:44", e: "Donde el gusano de ellos no muere, y el fuego nunca se apaga." },
+                { q: "¿Qué debe hacer el hombre con lo que Dios juntó?", a: ["Separarlo", "No lo separe el hombre", "Ignorarlo", "Bendecirlo"], c: 1, v: "Marcos 10:9", e: "Por tanto, lo que Dios juntó, no lo separe el hombre." },
+                { q: "¿Qué es más fácil que pasar un camello por el ojo de una aguja?", a: ["Volar", "Entrar un rico en el reino de Dios", "Caminar mar", "Nada"], c: 1, v: "Marcos 10:25", e: "Más fácil es pasar un camello... que entrar un rico en el reino de Dios." },
+                { q: "¿Quiénes eran los hijos de Zebedeo que pidieron sentarse?", a: ["Pedro y Andrés", "Jacobo y Juan", "Tadeo y Simón", "Mateo"], c: 1, v: "Marcos 10:35", e: "Entonces Jacobo y Juan, hijos de Zebedeo, se le acercaron." },
+                { q: "¿De quién era hijo Bartimeo?", a: ["Timeo", "Alfeo", "Jonás", "Simón"], c: 0, v: "Marcos 10:46", e: "Bartimeo el ciego, hijo de Timeo." },
+                { q: "¿Qué aldeas estaban frente al monte de los Olivos?", a: ["Jerusalén", "Betfagé y Betania", "Nazaret", "Belén"], c: 1, v: "Marcos 11:1", e: "Junto a Betfagé y a Betania, frente al monte de los Olivos." },
+                { q: "¿A quiénes echó Jesús del templo?", a: ["Fariseos", "Vendedores y compradores", "Sacerdotes", "Niños"], c: 1, v: "Marcos 11:15", e: "Comenzó a echar fuera a los que vendían y compraban en el templo." },
+                { q: "¿Qué discutían sobre el bautismo de Juan?", a: ["Si era ley", "Si era del cielo o de los hombres", "Si era agua", "Nada"], c: 1, v: "Marcos 11:30", e: "El bautismo de Juan, ¿era del cielo, o de los hombres?" },
+                { q: "¿Quién es el hijo amado en la parábola de la viña?", a: ["Siervo", "Hijo amado", "Profeta", "Discípulo"], c: 1, v: "Marcos 12:6", e: "Por último, teniendo aún un hijo suyo, amado, lo envió también." },
+                { q: "¿Qué dicen los saduceos sobre la resurrección?", a: ["Que es pronto", "Que no hay resurrección", "Que es real", "Dudan"], c: 1, v: "Marcos 12:18", e: "Saduceos, que dicen que no hay resurrección." },
+                { q: "¿A quién llamó Dios en la zarza según 12:26?", a: ["Pedro", "Moisés", "Abraham", "David"], c: 1, v: "Marcos 12:26", e: "En el libro de Moisés cómo le habló Dios en la zarza." },
+                { q: "¿Cómo dijo David por el Espíritu Santo en 12:36?", a: ["Dios es uno", "Dijo el Señor a mi Señor", "Paz", "Guerra"], c: 1, v: "Marcos 12:36", e: "Dijo el Señor a mi Señor: Siéntate a mi diestra." },
+                { q: "¿Qué profeta habló de la abominación desoladora?", a: ["Isaías", "Daniel", "Ezequiel", "Amós"], c: 1, v: "Marcos 13:14", e: "Cuando veáis la abominación desoladora de que habló el profeta Daniel." },
+                { q: "¿Quién sabe el día y la hora según 13:32?", a: ["Los ángeles", "Solo el Padre", "El Hijo", "Nadie"], c: 1, v: "Marcos 13:32", e: "Nadie sabe... ni el Hijo, sino el Padre." },
+                { q: "¿En casa de quién estaba Jesús en Betania (14:3)?", a: ["Lázaro", "Simón el leproso", "Marta", "María"], c: 1, v: "Marcos 14:3", e: "En Betania, en casa de Simón el leproso." },
+                { q: "¿Qué significa 'Abba' en la oración de Jesús?", a: ["Señor", "Padre", "Rey", "Amigo"], c: 1, v: "Marcos 14:36", e: "Y decía: Abba, Padre, todas las cosas son posibles para ti." },
+                { q: "¿Quién era padre de Alejandro y de Rufo?", a: ["José", "Simón de Cirene", "Alfeo", "Zebedeo"], c: 1, v: "Marcos 15:21", e: "Simón de Cirene, padre de Alejandro y de Rufo." }
+            ]
+        };
+
+        // --- UTILS ---
+        const playSound = (isSuccess) => {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                
+                if (isSuccess) {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.3);
+                    gain.gain.setValueAtTime(0.2, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+                } else {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(220, ctx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(110, ctx.currentTime + 0.3);
+                    gain.gain.setValueAtTime(0.2, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
+                }
+                osc.start(); osc.stop(ctx.currentTime + 0.5);
+            } catch(e) {}
+        };
+
+        // --- COMPONENTS ---
+        const App = () => {
+            const [view, setView] = useState('menu'); // menu, quiz, results
+            const [level, setLevel] = useState(null);
+            const [currentIdx, setCurrentIdx] = useState(0);
+            const [selected, setSelected] = useState(null);
+            const [score, setScore] = useState(0);
+
+            const questions = useMemo(() => level ? TRIVIA_DATABASE[level] : [], [level]);
+            const currentQ = questions[currentIdx];
+
+            const handleSelect = (idx) => {
+                if (selected !== null) return;
+                setSelected(idx);
+                const correct = idx === currentQ.c;
+                if (correct) setScore(s => s + 1);
+                playSound(correct);
+            };
+
+            const goNext = () => {
+                if (currentIdx < questions.length - 1) {
+                    setCurrentIdx(c => c + 1);
+                    setSelected(null);
+                } else {
+                    setView('results');
+                }
+            };
+
+            const goPrev = () => {
+                if (currentIdx > 0) {
+                    setCurrentIdx(c => c - 1);
+                    setSelected(null);
+                }
+            };
+
+            if (view === 'menu') return (
+                <div className="min-h-screen flex items-center justify-center p-6">
+                    <div className="bg-white p-8 md:p-12 rounded-[2.5rem] shadow-2xl border border-stone-100 max-w-lg w-full text-center animate-fade-in">
+                        <div className="w-20 h-20 bg-[#1A365D] rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-lg">
+                            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                        </div>
+                        <h1 className="text-4xl md:text-5xl font-serif font-bold text-[#1A365D] mb-4">Trivias Santas</h1>
+                        <p className="text-stone-500 mb-10 italic font-serif">"Principio del evangelio de Jesucristo, Hijo de Dios." - Marcos 1:1</p>
+                        <div className="grid gap-4">
+                            {['facil', 'medio', 'avanzado'].map(l => (
+                                <button key={l} onClick={() => { setLevel(l); setView('quiz'); setCurrentIdx(0); setScore(0); setSelected(null); }} className="w-full py-4 px-6 bg-[#1A365D] hover:bg-[#2A4365] text-white rounded-2xl font-bold uppercase tracking-widest transition-all active:scale-95 shadow-md">
+                                    Nivel {l.charAt(0).toUpperCase() + l.slice(1)}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+
+            if (view === 'quiz') return (
+                <div className="min-h-screen flex flex-col">
+                    <header className="bg-white/90 backdrop-blur-md border-b border-stone-200 sticky top-0 z-30 p-4 shadow-sm">
+                        <div className="max-w-2xl mx-auto flex items-center justify-between">
+                            <button onClick={() => setView('menu')} className="text-[#1A365D] font-bold text-sm flex items-center gap-1 opacity-70 hover:opacity-100 transition-opacity">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg> Inicio
+                            </button>
+                            <div className="bg-[#1A365D]/10 text-[#1A365D] px-5 py-1.5 rounded-full text-sm font-black border border-[#1A365D]/20">
+                                {currentIdx + 1} / {questions.length}
+                            </div>
+                            <div className="text-stone-400 text-xs font-black uppercase tracking-widest">{level}</div>
+                        </div>
+                    </header>
+
+                    <main className="flex-1 max-w-2xl mx-auto w-full px-5 py-8 pb-40">
+                        <div className="animate-fade-in" key={currentIdx}>
+                            <h2 className="text-2xl md:text-3xl font-serif font-semibold text-stone-800 mb-8 leading-tight">
+                                {currentQ.q}
+                            </h2>
+                            <div className="grid gap-3">
+                                {currentQ.a.map((opt, i) => {
+                                    let btnStyle = "bg-white border-stone-200 hover:border-[#1A365D]/30";
+                                    if (selected !== null) {
+                                        if (i === currentQ.c) btnStyle = "bg-green-50 border-green-500 text-green-800 ring-2 ring-green-500/10";
+                                        else if (i === selected) btnStyle = "bg-red-50 border-red-500 text-red-800 ring-2 ring-red-500/10";
+                                        else btnStyle = "opacity-40 grayscale-[0.5]";
+                                    }
+                                    return (
+                                        <button key={i} disabled={selected !== null} onClick={() => handleSelect(i)} className={`flex items-center p-4 min-h-[72px] rounded-2xl border-2 text-left transition-all text-lg shadow-sm btn-target ${btnStyle}`}>
+                                            <span className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg bg-stone-100 text-[#1A365D] font-black mr-4 text-xs">
+                                                {String.fromCharCode(65 + i)}
+                                            </span>
+                                            <span className="flex-1 font-medium">{opt}</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            {selected !== null && (
+                                <div className={`mt-8 p-6 rounded-3xl border-l-8 animate-fade-in ${selected === currentQ.c ? 'bg-green-50 border-green-600' : 'bg-red-50 border-red-600'}`}>
+                                    <h4 className={`font-black text-lg mb-1 ${selected === currentQ.c ? 'text-green-900' : 'text-red-900'}`}>
+                                        {selected === currentQ.c ? '¡Correcto!' : 'Respuesta Incorrecta'}
+                                    </h4>
+                                    <p className="text-stone-700 leading-relaxed font-medium mb-3">
+                                        {selected === currentQ.c ? currentQ.e : `Error. La respuesta correcta se basa en ${currentQ.v}: ${currentQ.e}`}
+                                    </p>
+                                    <div className="flex items-center text-[10px] font-black uppercase tracking-widest text-stone-400">
+                                        <svg className="mr-1" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg> 
+                                        Fuente: Ev. San Marcos ({currentQ.v})
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </main>
+
+                    <footer className="fixed bottom-0 left-0 right-0 p-4 bg-white/95 backdrop-blur-md border-t border-stone-200 z-40">
+                        <div className="max-w-2xl mx-auto flex gap-4">
+                            <button onClick={goPrev} disabled={currentIdx === 0} className="flex-1 py-4 px-6 bg-stone-100 hover:bg-stone-200 disabled:opacity-30 text-stone-600 font-black rounded-2xl transition-all flex items-center justify-center gap-2 btn-target">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg> Anterior
+                            </button>
+                            <button onClick={goNext} disabled={selected === null} className="flex-[2] py-4 px-6 bg-[#1A365D] hover:bg-[#2A4365] disabled:bg-stone-300 text-white font-black rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2 btn-target">
+                                {currentIdx === questions.length - 1 ? 'Terminar' : 'Siguiente'} <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                            </button>
+                        </div>
+                    </footer>
+                </div>
+            );
+
+            if (view === 'results') return (
+                <div className="min-h-screen flex items-center justify-center p-6 text-center">
+                    <div className="bg-white p-12 rounded-[3rem] shadow-2xl border border-stone-100 max-w-sm w-full animate-fade-in">
+                        <div className="w-24 h-24 bg-yellow-400 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#1A365D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                        </div>
+                        <h2 className="text-3xl font-serif font-bold text-[#1A365D] mb-2">¡Nivel Completado!</h2>
+                        <p className="text-stone-400 mb-8 uppercase text-xs font-black tracking-widest">Resultados: Nivel {level}</p>
+                        
+                        <div className="mb-10">
+                            <div className="text-7xl font-black text-[#1A365D] mb-2">{score}</div>
+                            <div className="text-stone-400 font-bold uppercase text-xs">Aciertos de {questions.length}</div>
+                        </div>
+
+                        <button onClick={() => setView('menu')} className="w-full py-5 bg-[#1A365D] text-white rounded-2xl font-bold uppercase tracking-widest shadow-lg hover:bg-[#2A4365] transition-all active:scale-95">
+                            Volver al Menú
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
